@@ -1,173 +1,98 @@
+import baileys from '@trashcore/baileys'
 
-import crypto from 'node:crypto'
-
-const MEDIA_TYPES = {
-    imageMessage: 'WhatsApp Image Keys',
-    videoMessage: 'WhatsApp Video Keys',
-    audioMessage: 'WhatsApp Audio Keys'
-}
-
-function findMedia(root) {
-    const visited = new Set()
-
-    function walk(value, depth = 0) {
-        if (!value || typeof value !== 'object' || depth > 15 || visited.has(value)) {
-            return null
-        }
-
-        visited.add(value)
-
-        for (const [key, child] of Object.entries(value)) {
-            if (MEDIA_TYPES[key] && child && typeof child === 'object') {
-                return { type: key, media: child }
-            }
-        }
-
-        for (const child of Object.values(value)) {
-            const result = walk(child, depth + 1)
-            if (result) return result
-        }
-
-        return null
-    }
-
-    return walk(root)
-}
-
-function deriveKeys(mediaKey, info) {
-    const expanded = Buffer.from(
-        crypto.hkdfSync(
-            'sha256',
-            mediaKey,
-            Buffer.alloc(0),
-            Buffer.from(info),
-            112
-        )
-    )
-
-    return {
-        iv: expanded.subarray(0, 16),
-        cipherKey: expanded.subarray(16, 48),
-        macKey: expanded.subarray(48, 80)
-    }
-}
-
-async function decryptMedia(media, type) {
-    if (!media.mediaKey) {
-        throw new Error('MediaKey non presente nel media individuato')
-    }
-
-    const mediaKey = Buffer.from(media.mediaKey)
-
-    if (mediaKey.length !== 32) {
-        throw new Error('MediaKey non valida')
-    }
-
-    const { iv, cipherKey, macKey } = deriveKeys(
-        mediaKey,
-        MEDIA_TYPES[type]
-    )
-
-    const url = media.url ||
-        (media.directPath
-            ? `https://mmg.whatsapp.net${media.directPath}`
-            : null)
-
-    if (!url) throw new Error('URL del media non disponibile')
-
-    const response = await fetch(url)
-
-    if (!response.ok) {
-        throw new Error(`Errore HTTP ${response.status}`)
-    }
-
-    const encrypted = Buffer.from(await response.arrayBuffer())
-
-    if (encrypted.length <= 10) {
-        throw new Error('Media cifrato non valido')
-    }
-
-    const ciphertext = encrypted.subarray(0, -10)
-    const receivedMac = encrypted.subarray(-10)
-
-    const calculatedMac = crypto
-        .createHmac('sha256', macKey)
-        .update(iv)
-        .update(ciphertext)
-        .digest()
-        .subarray(0, 10)
-
-    if (!crypto.timingSafeEqual(receivedMac, calculatedMac)) {
-        throw new Error('Verifica HMAC fallita')
-    }
-
-    const decipher = crypto.createDecipheriv(
-        'aes-256-cbc',
-        cipherKey,
-        iv
-    )
-
-    const buffer = Buffer.concat([
-        decipher.update(ciphertext),
-        decipher.final()
-    ])
-
-    if (media.fileSha256) {
-        const hash = crypto.createHash('sha256').update(buffer).digest()
-        const expected = Buffer.from(media.fileSha256)
-
-        if (
-            expected.length !== hash.length ||
-            !crypto.timingSafeEqual(hash, expected)
-        ) {
-            throw new Error('Verifica SHA256 fallita')
-        }
-    }
-
-    return buffer
-}
+const { downloadContentFromMessage } = baileys
 
 const handler = async (m, { conn }) => {
-    if (!m.quoted) {
-        throw '*Rispondi a un messaggio View Once.*'
-    }
+    if (!m.quoted) throw '*Rispondi a un messaggio View Once.*'
 
     try {
-        const source = m.quoted.message || m.quoted.msg || m.quoted
+        let msg = m.quoted.message || m.quoted
 
-        const found = findMedia(source)
-
-        if (!found) {
-            throw new Error('Nessuna immagine, video o audio trovato')
+        if (msg.viewOnceMessage) {
+            msg = msg.viewOnceMessage.message
         }
 
-        const { type, media } = found
+        if (msg.viewOnceMessageV2) {
+            msg = msg.viewOnceMessageV2.message
+        }
 
-        const buffer = await decryptMedia(media, type)
+        if (msg.viewOnceMessageV2Extension) {
+            msg = msg.viewOnceMessageV2Extension.message
+        }
+
+        let type = Object.keys(msg || {}).find(k =>
+            /^(imageMessage|videoMessage|audioMessage)$/.test(k)
+        )
+
+        if (!type) {
+            throw '*Il messaggio citato non contiene un media View Once supportato.*'
+        }
+
+        const media = msg[type]
+
+        let mediaType
+
+        if (type === 'imageMessage') {
+            mediaType = 'image'
+        } else if (type === 'videoMessage') {
+            mediaType = 'video'
+        } else {
+            mediaType = 'audio'
+        }
+
+        const stream = await downloadContentFromMessage(media, mediaType)
+
+        const chunks = []
+
+        for await (const chunk of stream) {
+            chunks.push(chunk)
+        }
+
+        const buffer = Buffer.concat(chunks)
+
+        if (!buffer.length) {
+            throw '*Il file scaricato è vuoto.*'
+        }
 
         const caption = media.caption || ''
 
         if (type === 'imageMessage') {
-            await conn.sendMessage(m.chat, {
-                image: buffer,
-                caption
-            }, { quoted: m })
-        } else if (type === 'videoMessage') {
-            await conn.sendMessage(m.chat, {
-                video: buffer,
-                caption
-            }, { quoted: m })
-        } else {
-            await conn.sendMessage(m.chat, {
-                audio: buffer,
-                mimetype: media.mimetype || 'audio/ogg; codecs=opus',
-                ptt: Boolean(media.ptt)
-            }, { quoted: m })
+            await conn.sendMessage(
+                m.chat,
+                {
+                    image: buffer,
+                    caption
+                },
+                { quoted: m }
+            )
         }
 
-    } catch (error) {
-        console.error('[READ VIEW ONCE]', error)
-        throw `*Estrazione View Once fallita:*\n${error.message}`
+        if (type === 'videoMessage') {
+            await conn.sendMessage(
+                m.chat,
+                {
+                    video: buffer,
+                    caption
+                },
+                { quoted: m }
+            )
+        }
+
+        if (type === 'audioMessage') {
+            await conn.sendMessage(
+                m.chat,
+                {
+                    audio: buffer,
+                    mimetype: media.mimetype || 'audio/ogg; codecs=opus',
+                    ptt: media.ptt || false
+                },
+                { quoted: m }
+            )
+        }
+
+    } catch (e) {
+        console.error('READ VIEW ONCE:', e)
+        throw '*Non è stato possibile estrarre il View Once.*'
     }
 }
 
