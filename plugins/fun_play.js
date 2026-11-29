@@ -1,17 +1,10 @@
 import yts from 'yt-search'
-import { exec } from 'child_process'
+import youtubedl from 'youtube-dl-exec'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
 
 global.playChoice = global.playChoice || {}
-
-const execPromise = (cmd) => new Promise((resolve, reject) => {
-  exec(cmd, { maxBuffer: 1024 * 1024 * 20 }, (err, stdout, stderr) => {
-    if (err) reject(new Error(stderr || err.message))
-    else resolve(stdout)
-  })
-})
 
 let handler = async (m, { conn, text }) => {
   if (!text) return m.reply('🎧 Scrivi il titolo della canzone!')
@@ -34,9 +27,19 @@ let handler = async (m, { conn, text }) => {
     )
 
     try {
-      await execPromise(
-        `yt-dlp --no-playlist -x --audio-format mp3 --audio-quality 0 -o "${file}" "${video.url}"`
-      )
+      await youtubedl(video.url, {
+        noPlaylist: true,
+        extractAudio: true,
+        audioFormat: 'mp3',
+        audioQuality: 0,
+        output: file,
+        noWarnings: true,
+        noProgress: true,
+        ...(process.env.YTDLP_COOKIES_FILE ? { cookies: process.env.YTDLP_COOKIES_FILE } : {}),
+      }, {
+        timeout: 120000,
+        maxBuffer: 1024 * 1024 * 20,
+      })
 
       if (!fs.existsSync(file)) {
         throw new Error('File audio non creato')
@@ -65,10 +68,11 @@ let handler = async (m, { conn, text }) => {
         } catch {}
       }
 
-      return m.reply(
-        '❌ Errore durante il download dell’audio.\n\n' +
-        'Controlla che yt-dlp e ffmpeg siano installati e aggiornati.'
-      )
+      const message = String(e?.stderr || e?.message || '')
+      const blockedByYoutube = /sign in to confirm|not a bot|cookies-from-browser/i.test(message)
+      return m.reply(blockedByYoutube
+        ? '❌ YouTube sta chiedendo una verifica anti-bot. Prova un altro titolo oppure configura YTDLP_COOKIES_FILE sul server.'
+        : '❌ Download non riuscito. Riprova tra poco o scegli un altro titolo.')
     }
 
   } catch (e) {

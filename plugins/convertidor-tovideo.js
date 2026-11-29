@@ -1,25 +1,19 @@
 import { webp2mp4 } from '../lib/webp2mp4.js'
-import { ffmpeg } from '../lib/converter.js'
-let handler = async (m, { conn, usedPrefix, command }) => {
-if (!m.quoted) return
-let mime = m.quoted.mimetype || ''
-if (!/webp/.test(mime)) return
-let media = await m.quoted.download()
-let out = Buffer.alloc(0)
-if (/webp/.test(mime)) {
-out = await webp2mp4(media)
-} else if (/audio/.test(mime)) {
-out = await ffmpeg(media, [
-'-filter_complex', 'color',
-'-pix_fmt', 'yuv420p',
-'-crf', '51',
-'-c:a', 'copy',
-'-shortest'
-], 'mp3', 'mp4')
-}
-await conn.sendFile(m.chat, out, 'error.mp4', '𝐄𝐜𝐜𝐨 𝐚 𝐭𝐞', m, 0, { thumbnail: out })
+import { mediaMime, downloadMedia } from '../lib/media-tools.js'
+
+const handler = async (m, { conn }) => {
+  const source = m.quoted
+  if (!source || !/webp|sticker/i.test(mediaMime(source) + source.mtype)) return m.reply('Rispondi a uno sticker con .tovideo')
+  try {
+    const media = await downloadMedia(source)
+    const video = await webp2mp4(media)
+    await conn.sendMessage(m.chat, { video, mimetype: 'video/mp4', caption: 'Ecco a te' }, { quoted: m })
+  } catch (error) {
+    console.error('[tovideo]', error)
+    return m.reply('Non riesco a convertire questo sticker in video.')
+  }
 }
 handler.help = ['tovideo']
 handler.tags = ['sticker']
-handler.command = ['tovideo', 'tomp4', 'mp4', 'togif']
+handler.command = /^(tovideo|tomp4|mp4)$/i
 export default handler

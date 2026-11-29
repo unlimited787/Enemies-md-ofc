@@ -11,42 +11,35 @@ const handler = async (m, {
     command
 }) => {
     const effect = args[0]
+    const isMenu = /^menuloghi$/i.test(command)
 
-    const info2 = `🛡️⃟🏴‍☠ ════ •⊰❂⊱• ════ 🛡️⃟🏴‍☠️
+    const effectList = effects.map((item, index) => `${index + 1}. ${item.title}`).join('\n')
+    const info2 = `✨ *TERRONIA BOT — LOGHI* ✨
 
-𝐔𝐒𝐎 𝐃𝐄𝐋 𝐂𝐎𝐌𝐀𝐍𝐃𝐎
+*Uso del comando*
 ${usedPrefix}logo (effetto) (testo)
 ${usedPrefix}logo (effetto) (testo|testo)
 
-┌──⭓ 𝐋𝐈𝐒𝐓𝐀 𝐄𝐅𝐅𝐄𝐓𝐓𝐈
-│⭔ ${usedPrefix}logo `
+*Effetti disponibili (${effects.length})*
+${effectList}`
 
-    const map2 = effects.map(v => v.title).join(
-        `\n│⭔ ${usedPrefix}logo `
-    )
-
-    const info3 = `\n└───────⭓
-
-🛡️⃟🏴‍☠ ════ •⊰❂⊱• ════ 🛡️⃟🏴‍☠️`
-
-    if (!effect) {
-        throw info2 + map2 + info3
+    if (isMenu || !effect) {
+        return m.reply(info2)
     }
 
-    const effectoSelect = effects.find(
-        v => v.title.toLowerCase() === effect.toLowerCase()
+    const requestedEffect = args[0].toLowerCase().replace(/_/g, '-')
+    const effectoSelect = effects.find(v =>
+        v.title.toLowerCase() === requestedEffect
     )
 
     if (!effectoSelect) {
         throw `❌ Effetto non trovato.\n\nUsa ${usedPrefix}${command} per vedere la lista degli effetti.`
     }
 
-    let text = txt
-        .replace(new RegExp(`^${escapeRegex(effect)}`, 'i'), '')
-        .trim()
+    let text = args.slice(1).join(' ').trim()
 
     if (!text) {
-        throw `❌ Inserisci il testo.\n\nEsempio:\n${usedPrefix}${command} ${effect} Enemies`
+        throw `❌ Inserisci il testo.\n\nEsempio:\n${usedPrefix}${command} ${effect} Terronia`
     }
 
     if (text.includes(split)) {
@@ -122,6 +115,12 @@ function getRadioValues(html) {
 
 function getFormValue(html) {
     let match = html.match(
+        /<div[^>]+id=["']form_value["'][^>]*>([\s\S]*?)<\/div>/i
+    )
+
+    if (match?.[1]) return match[1].trim()
+
+    match = html.match(
         /<textarea[^>]+id=["']form_value["'][^>]*>([\s\S]*?)<\/textarea>/i
     )
 
@@ -1076,4 +1075,3 @@ var effects = [
     'url': 'https://textpro.me/3d-chrome-text-effect-827.html',
   },
 ];
-
