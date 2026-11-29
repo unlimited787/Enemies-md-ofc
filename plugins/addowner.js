@@ -1,35 +1,38 @@
 let handler = async (m, { text, conn, isOwner, isROwner }) => {
-
   const botNumber = conn.user?.id?.split(':')[0]?.replace(/[^0-9]/g, '')
   const senderNumber = m.sender?.split('@')[0]?.replace(/[^0-9]/g, '')
-
   const isBot = senderNumber === botNumber
 
   if (!isROwner && !isOwner && !isBot) return
 
   let number
-
   if (m.quoted) {
-    number = m.quoted.sender.split('@')[0].replace(/[^0-9]/g, '') + '@s.whatsapp.net'
+    number = m.quoted.sender?.split('@')[0]?.replace(/[^0-9]/g, '')
   } else if (text) {
-    number = text.replace(/[^0-9]/g, '') + '@s.whatsapp.net'
-  } else {
-    return m.reply('Scrivi un numero (senza +) o rispondi a un messaggio')
+    number = text.replace(/[^0-9]/g, '')
   }
 
-  const clean = number.split('@')[0]
+  if (!number) return m.reply('Scrivi un numero senza + o rispondi a un messaggio')
 
-  const alreadyInOwner = global.owner.some(([num]) => num === clean)
-  if (alreadyInOwner) return 
+  if (!global.db?.data) await global.loadDatabase?.()
+  if (!Array.isArray(global.db.data.owners)) global.db.data.owners = []
 
-  global.owner.push([clean, 'Co-Owner', true])
+  const alreadyInOwner = global.owner.some(([current]) => current === number)
+  if (!alreadyInOwner) global.owner.push([number, 'Co-Owner', true])
 
-  if (!global.db.data.owners) global.db.data.owners = []
-  if (!global.db.data.owners.includes(number)) {
-    global.db.data.owners.push(number)
+  const alreadyPersisted = global.db.data.owners.some(value => {
+    const raw = Array.isArray(value) ? value[0] : value
+    return String(raw || '').replace(/\D/g, '') === number
+  })
+  if (!alreadyPersisted) global.db.data.owners.push(number)
+
+  if (global.persistDatabase) await global.persistDatabase()
+  else {
+    global.markDbDirty?.()
+    await global.db.write?.()
   }
 
-  m.reply(`${clean} aggiunto come owner. Nota: al riavvio del bot dovrai rifarlo.`)
+  return m.reply(alreadyInOwner ? `${number} è già owner.` : `${number} aggiunto come owner.`)
 }
 
 handler.command = /^setowner$/i
