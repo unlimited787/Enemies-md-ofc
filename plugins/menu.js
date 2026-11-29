@@ -58,6 +58,7 @@ let info = `
 │⭔ antibot
 │⭔ detect
 │⭔ antielimina⚠️
+│⭔ antimedia⚠️
 │⭔ antiviewonce⚠️
 │⭔ antitrava
 │⭔ antipaki
@@ -77,9 +78,9 @@ let info = `
 │⭔ ${usedPrefix}dado
 │⭔ ${usedPrefix}sticker / s (foto/video)
 │⭔ ${usedPrefix}wm (sticker)
-│⭔ ${usedPrefix}emojimix (emoji+emoji)⚠️
-│⭔ ${usedPrefix}play (canzone)
-│⭔ ${usedPrefix}vedi (foto 1v)
+│⭔ ${usedPrefix}emojimix (emoji+emoji)
+│⭔ ${usedPrefix}play (canzone) ⚠️
+│⭔ ${usedPrefix}vedi (foto 1v) ⚠️
 │⭔ ${usedPrefix}pinterest / cerca ⚠️
 │⭔ ${usedPrefix}whatmusic (audio)⚠️
 │⭔ ${usedPrefix}qrcode (txt)⚠️
@@ -133,8 +134,7 @@ let info = `
 ┌──⭓ 𝐏𝐑𝐎𝐏𝐑𝐈𝐄𝐓𝐀𝐑𝐈𝐎 👤
 │⭔ ${usedPrefix}setowner (39)
 │⭔ ${usedPrefix}menuspam
-│⭔ ${usedPrefix}attiva/disabilita restrict
-│⭔ ${usedPrefix}attiva/disabilita sologruppo
+│⭔ ${usedPrefix}attiva/disabilita sologruppo ⚠️
 │⭔ ${usedPrefix}attiva/disabilita autoread
 │⭔ ${usedPrefix}prefisso (nuovo prefisso)
 │⭔ ${usedPrefix}banuser @⚠️
