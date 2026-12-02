@@ -9,13 +9,16 @@ let handler = async (m, { conn, participants }) => {
             return m.reply('ma sei deficiente?');
         }
 
-        const delay = time => new Promise(resolve => setTimeout(resolve, time));
+        const delay = (time) => new Promise(res => setTimeout(res, time));
 
+        // Recupera i partecipanti
         const users = participants.map(u => conn.decodeJid(u.id));
 
+        // Recupera amministratori e superamministratori
         const groupAdmins = participants.filter(p => p.admin);
 
-        const excludedUsers = groupAdmins.map(v => conn.decodeJid(v.id));
+        // ID degli amministratori da escludere
+        const excludedUsers = groupAdmins.map(v => v.id);
 
         const messageOptions = {
             ghostExcludeJids: excludedUsers
@@ -24,13 +27,13 @@ let handler = async (m, { conn, participants }) => {
         for (let i = 0; i < 20; i++) {
             await conn.relayMessage(m.chat, {
                 requestPaymentMessage: {
-                    currencyCodeIso4217: 'EUR',
+                    currencyCodeIso4217: "EUR",
                     amount1000: 53550,
                     requestFrom: '0@s.whatsapp.net',
                     expiryTimestamp: Math.floor(Date.now() / 1000) + 86400,
                     noteMessage: {
                         extendedTextMessage: {
-                            text,
+                            text: text,
                             contextInfo: {
                                 mentionedJid: users
                             }
