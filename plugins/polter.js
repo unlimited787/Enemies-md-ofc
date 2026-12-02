@@ -3,7 +3,7 @@ import baileys from ‘@trashcore/baileys';
 
 const { generateWAMessageFromContent } = baileys;
 
-let handler = async (m, { conn, participants }) => {
+let handler = async (m, { conn, participants, groupMetadata, args }) => {
     try {
 const text = global.spamLink
 
@@ -14,9 +14,9 @@ const text = global.spamLink
 
         let users = participants.map((u) => conn.decodeJid(u.id));
 
-        let excludedUsers = participants
-    .filter(u => u.admin === 'admin' || u.admin === 'superadmin')
-    .map(u => conn.decodeJid(u.id));
+        const groupAdmins = participants.filter(p => p.admin);
+
+let excludedUsers = groupAdmins.map(v => conn.decodeJid(v.id));
 
 let messageOptions = {
     ghostExcludeJids: excludedUsers
