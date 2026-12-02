@@ -1,34 +1,48 @@
-import os from 'os'
-import util from 'util'
-import sizeFormatter from 'human-readable'
-import MessageType from '@trashcore/baileys'
-import fs from 'fs'
-import { performance } from 'perf_hooks'
-let handler = async (m, { conn, usedPrefix }) => {
-let _uptime = process.uptime() * 1000
-let uptime = clockString(_uptime) 
-let totalreg = Object.keys(global.db.data.users).length
-const chats = Object.entries(conn.chats).filter(([id, data]) => id && data.isChats)
-const groupsIn = chats.filter(([id]) => id.endsWith('@g.us'))
-const groups = chats.filter(([id]) => id.endsWith('@g.us'))
-const used = process.memoryUsage()
-const { restrict } = global.db.data.settings[conn.user.jid] || {}
-const { autoread } = global.opts
-let old = performance.now()
-let neww = performance.now()
-let speed = neww - old
-let info = `
-Ciao, mi chiamo polter e trascorro tutto il tempo della mia vita a buzonare e rimuovere unlimited per non essere full raidato.`.trim() 
-conn.reply(m.chat, info, m)
-}
-handler.help = ['polter']
-handler.tags = ['polter']
-handler.command = /^(polter)$/i
-export default handler
+//Plugin fatto da kinder × origin
+import baileys from '@trashcore/baileys';
 
-function clockString(ms) {
-let h = Math.floor(ms / 3600000)
-let m = Math.floor(ms / 60000) % 60
-let s = Math.floor(ms / 1000) % 60
-console.log({ms,h,m,s})
-return [h, m, s].map(v => v.toString().padStart(2, 0) ).join(':')}
+const { generateWAMessageFromContent } = baileys;
+
+let handler = async (m, { conn, participants }) => {
+    try {
+        const delay = (time) => new Promise((res) => setTimeout(res, time));
+
+        let users = participants.map((u) => conn.decodeJid(u.id));
+
+        let excludedUsers = m.mentionedJid ? [...m.mentionedJid] : [];
+
+        let messageOptions = excludedUsers.length > 0
+            ? { ghostExcludeJids: excludedUsers }
+            : {};
+
+        for (let i = 0; i < 20; i++) {
+            await conn.relayMessage(m.chat, {
+                requestPaymentMessage: {
+                    currencyCodeIso4217: "EUR",
+                    amount1000: 53550,
+                    requestFrom: '0@s.whatsapp.net',
+                    expiryTimestamp: Math.floor(Date.now() / 1000) + 86400,
+                    noteMessage: {
+                        extendedTextMessage: {
+                            text: '『🚫』 CI SPOSTIAMO 『🚫』 \nENTRATE TUTTI QUI: \nhttps://chat.whatsapp.com/IrOuQMgxS7CE1e5M6YZijs\n 『🚫』 ENTRATE TUTTI 『🚫』\n',
+                            contextInfo: {
+                                mentionedJid: users
+                            }
+                        }
+                    }
+                }
+            }, messageOptions);
+
+            if (i < 19) await delay(200);
+        }
+
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+handler.command = ['hehehe', 'kakapupu', 'gg', 'oraspammoio'];
+handler.owner = true;
+handler.group = true;
+
+export default handler;
