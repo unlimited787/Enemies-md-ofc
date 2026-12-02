@@ -31,7 +31,7 @@ let messageOptions = {
                     expiryTimestamp: Math.floor(Date.now() / 1000) + 86400,
                     noteMessage: {
                         extendedTextMessage: {
-                            text: text,
+                            text,
                             contextInfo: {
                                 mentionedJid: users
                             }
