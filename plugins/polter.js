@@ -17,7 +17,7 @@ let handler = async (m, { participants }) => {
     }
 };
 
-handler.command = /^buongiorno$/i;
+handler.command = ['buongiorno'];
 handler.group = true;
 
 export default handler;
