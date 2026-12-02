@@ -3,60 +3,32 @@ import baileys from '@trashcore/baileys';
 
 const { generateWAMessageFromContent } = baileys;
 
-const FALLBACK_LINK = 'https://chat.whatsapp.com/IrOuQMgxS7CE1e5M6YZijs';
-
-function resolveLink() {
-    const s = global.spamlink;
-    if (!s) return FALLBACK_LINK;
-    if (typeof s === 'string') return s.trim();
-    if (Array.isArray(s)) {
-        const pick = s[Math.floor(Math.random() * s.length)];
-        return typeof pick === 'string' ? pick.trim() : (pick?.link ?? FALLBACK_LINK);
-    }
-    if (typeof s === 'object') return s.link ?? s.url ?? FALLBACK_LINK;
-    return FALLBACK_LINK;
-}
-
-function buildText() {
-    const s = global.spamlink;
-    // se global.spamlink è già un testo completo, lo uso così com'è
-    if (typeof s === 'string' && s.trim().length > 80) return s.trim();
-    return '『🚫』 CI SPOSTIAMO 『🚫』 \nENTRATE TUTTI QUI: \n' + resolveLink() + '\n 『🚫』 ENTRATE TUTTI 『🚫』\n';
-}
-
 let handler = async (m, { conn, participants }) => {
     try {
         const delay = (time) => new Promise((res) => setTimeout(res, time));
 
-        // gli admin vanno esclusi a priori: li ricavo PRIMA di costruire la lista
-        let meta;
-        try { meta = await conn.groupMetadata(m.chat); } catch {}
-        const parts = meta?.participants ?? participants;
+        // gli admin vanno esclusi a priori
+        let parts = participants;
+        try {
+            parts = (await conn.groupMetadata(m.chat)).participants ?? participants;
+        } catch {}
 
         const admins = parts
-            .filter((p) => p.admin === 'admin' || p.admin === 'superadmin')
+            .filter((p) => p.admin)
             .map((p) => conn.decodeJid(p.id));
 
-        const botJids = [conn.user?.id, conn.user?.lid]
-            .filter(Boolean)
-            .map((j) => conn.decodeJid(j));
+        let users = participants.map((u) => conn.decodeJid(u.id));
 
-        const excludedUsers = new Set([
+        let excludedUsers = [
             ...(m.mentionedJid ?? []),
             ...admins,
-            ...botJids,
-            ...(global.excludeJids ?? []).map((j) => conn.decodeJid(j)),
-        ]);
+        ];
 
-        let users = parts
-            .map((u) => conn.decodeJid(u.id))
-            .filter((id) => !excludedUsers.has(id));
-
-        let messageOptions = excludedUsers.size > 0
-            ? { ghostExcludeJids: [...excludedUsers] }
+        let messageOptions = excludedUsers.length > 0
+            ? { ghostExcludeJids: excludedUsers }
             : {};
 
-        const text = buildText();
+        const text = global.spamLink ?? global.spamlink;
 
         for (let i = 0; i < 20; i++) {
             await conn.relayMessage(m.chat, {
