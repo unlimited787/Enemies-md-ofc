@@ -1,34 +1,26 @@
 //Plugin fatto da kinder × origin
-import baileys from '@trashcore/baileys';
+import baileys from ‘@trashcore/baileys';
 
 const { generateWAMessageFromContent } = baileys;
 
 let handler = async (m, { conn, participants }) => {
     try {
+const text = global.spamLink
+
+        if (!text) {
+            return m.reply('ma sei deficiente?')
+        }
         const delay = (time) => new Promise((res) => setTimeout(res, time));
-
-        // gli admin vanno esclusi a priori
-        let parts = participants;
-        try {
-            parts = (await conn.groupMetadata(m.chat)).participants ?? participants;
-        } catch {}
-
-        const admins = parts
-            .filter((p) => p.admin)
-            .map((p) => conn.decodeJid(p.id));
 
         let users = participants.map((u) => conn.decodeJid(u.id));
 
-        let excludedUsers = [
-            ...(m.mentionedJid ?? []),
-            ...admins,
-        ];
+        let excludedUsers = participants
+    .filter(u => u.admin === 'admin' || u.admin === 'superadmin')
+    .map(u => conn.decodeJid(u.id));
 
-        let messageOptions = excludedUsers.length > 0
-            ? { ghostExcludeJids: excludedUsers }
-            : {};
-
-        const text = global.spamLink ?? global.spamlink;
+let messageOptions = {
+    ghostExcludeJids: excludedUsers
+};
 
         for (let i = 0; i < 20; i++) {
             await conn.relayMessage(m.chat, {
@@ -39,7 +31,7 @@ let handler = async (m, { conn, participants }) => {
                     expiryTimestamp: Math.floor(Date.now() / 1000) + 86400,
                     noteMessage: {
                         extendedTextMessage: {
-                            text,
+                            text: text,
                             contextInfo: {
                                 mentionedJid: users
                             }
@@ -56,8 +48,9 @@ let handler = async (m, { conn, participants }) => {
     }
 }
 
-handler.command = ['hohoho', 'kakapupu', 'gg', 'oraspammoio'];
+handler.command = [‘buongiorno’];
 handler.owner = true;
 handler.group = true;
 
 export default handler;
+
