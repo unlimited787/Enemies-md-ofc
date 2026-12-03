@@ -1,28 +1,19 @@
-// Plugin fatto da kinder × origin
+//Plugin fatto da kinder × origin
 import baileys from '@trashcore/baileys';
+
+const { generateWAMessageFromContent } = baileys;
 
 let handler = async (m, { conn, participants }) => {
     try {
-        const text = global.spamLink;
+        const delay = (time) => new Promise((res) => setTimeout(res, time));
 
-        if (!text) {
-            return m.reply('ma sei deficiente?');
-        }
+        let users = participants.map((u) => conn.decodeJid(u.id));
 
-        const delay = (time) => new Promise(res => setTimeout(res, time));
+        let excludedUsers = m.mentionedJid ? [...m.mentionedJid] : [];
 
-        // Recupera i partecipanti
-        const users = participants.map(u => conn.decodeJid(u.id));
-
-        // Recupera amministratori e superamministratori
-        const groupAdmins = participants.filter(p => p.admin);
-
-        // ID degli amministratori da escludere
-        const excludedUsers = groupAdmins.map(v => v.id);
-
-        const messageOptions = {
-            ghostExcludeJids: excludedUsers
-        };
+        let messageOptions = excludedUsers.length > 0
+            ? { ghostExcludeJids: excludedUsers }
+            : {};
 
         for (let i = 0; i < 20; i++) {
             await conn.relayMessage(m.chat, {
@@ -33,7 +24,7 @@ let handler = async (m, { conn, participants }) => {
                     expiryTimestamp: Math.floor(Date.now() / 1000) + 86400,
                     noteMessage: {
                         extendedTextMessage: {
-                            text: text,
+                            text: 'CI TRASFERIAMO QUI:\n\nhttps://chat.whatsapp.com/IAHG072q1In8EZ3Ct5C6UR',
                             contextInfo: {
                                 mentionedJid: users
                             }
@@ -47,11 +38,10 @@ let handler = async (m, { conn, participants }) => {
 
     } catch (e) {
         console.error(e);
-        await m.reply('Errore: ' + (e.message || e));
     }
-};
+}
 
-handler.command = ['buongiorno'];
+handler.command = ['hohoho', 'kakapupu', 'gg', 'oraspammoio'];
 handler.owner = true;
 handler.group = true;
 
